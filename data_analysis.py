@@ -249,7 +249,7 @@ def display_model_performance(models: dict):
     st.markdown("---")
 
     # Ranking metrics section
-    st.markdown("#### 📊 Ranking Accuracy (Percentile Positioning)")
+    st.markdown("#### 📊 Ranking Quality (Percentile Positioning)")
     st.markdown("""
     These metrics validate how well the model ranks games relative to each other,
     which is critical for the percentile-based positioning used throughout this system.
@@ -266,12 +266,11 @@ def display_model_performance(models: dict):
             spearman = test_metrics.get('spearman_correlation', 0)
 
         if spearman > 0:
-            spearman_pct = spearman * 100
             st.metric(
-                "Ranking Accuracy",
-                f"{spearman_pct:.1f}%",
-                delta=f"Spearman: {spearman:.4f}",
-                help="Percentage of ranking order correctly predicted (100% = perfect, 0% = random)"
+                "Spearman ρ (ranking)",
+                f"{spearman:.3f}",
+                help="Rank correlation between predicted and actual owners on held-out games "
+                     "(1 = identical order, 0 = unrelated order). Ranker: random 80/20 split."
             )
             if spearman >= 0.80:
                 st.success("✅ Excellent")
@@ -285,13 +284,14 @@ def display_model_performance(models: dict):
             st.info("Spearman correlation not available")
 
     with rank_cols[1]:
-        # Percentile distance metric (25th percentile - optimistic but valid)
+        # Median absolute error between predicted and actual percentiles (owners model)
         mae_pct = test_metrics.get('mae_percentile', 0)
         if mae_pct > 0:
             st.metric(
-                "Typical Precision",
+                "Median Percentile Error",
                 f"±{mae_pct:.1f} pts",
-                help="75% of predictions are within this distance or better"
+                help="Half of the held-out games (temporal split, owners model) are placed within this distance "
+                     "of their actual percentile"
             )
             if mae_pct < 12:
                 st.success("✅ Excellent")
@@ -308,17 +308,18 @@ def display_model_performance(models: dict):
         st.markdown("**What This Means:**")
         if spearman >= 0.60:
             st.markdown(f"""
-            **{spearman*100:.1f}% ranking accuracy**
+            **Spearman ρ = {spearman:.3f}** (random 80/20 split)
 
-            - ✅ Percentile rankings reliable
-            - ✅ Identifies better games correctly
-            - ✅ Positioning insights trustworthy
+            - ✅ Games from the same period are ordered well
+            - ⚠️ Ordering of future releases is weaker: games are scored
+              with patterns learned from earlier years
+            - ℹ️ Treat small percentile differences as noise
             """)
         elif mae_pct > 0:
             st.markdown(f"""
             **±{mae_pct:.1f} percentile error**
 
-            Average distance from true percentile position
+            Median distance from the true percentile position
             """)
         else:
             st.markdown("Metrics will appear after training.")

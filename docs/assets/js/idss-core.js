@@ -103,6 +103,9 @@
     rf.has_achievements = achievements > 0 ? 1 : 0;
     rf.achievements_log = Math.log1p(achievements);
 
+    rf.required_age = game.required_age || 0;
+    rf.is_mature = rf.required_age >= 18 ? 1 : 0;
+
     // The form does not ask for these, so the Python defaults always apply.
     rf.game_age_days = game.game_age_days !== undefined ? game.game_age_days : 100;
     rf.game_age_log = Math.log1p(rf.game_age_days);
@@ -172,6 +175,17 @@
 
   function round1(x) { return Math.round(x * 10) / 10; }
 
+  /* Columns that change together with a what-if feature (IntelligentRanker._companion_changes). */
+  function companionChanges(feature, target, features) {
+    if (feature === "platform_count") return { windows: 1, mac: 1, linux: 1 };
+    if (feature === "has_achievements") {
+      var count = Math.max(1, features.achievements || 0);
+      return { achievements: count, achievements_log: Math.log1p(count) };
+    }
+    if (feature === "achievements") return { has_achievements: 1, achievements_log: Math.log1p(target) };
+    return {};
+  }
+
   function getImprovements(features, topN) {
     var base = getPercentile(features);
     var results = [];
@@ -189,9 +203,11 @@
 
       var modified = Object.assign({}, features);
       modified[feature] = target;
+      Object.assign(modified, companionChanges(feature, target, features));
       var newPercentile = getPercentile(modified);
       var gain = newPercentile - base;
       record.gain = gain;
+      record.newPercentile = newPercentile;
 
       var validation = MODEL.validated_improvements[feature] || {};
       var confidence = validation.confidence || "Medium";
@@ -297,8 +313,7 @@
     (game.genres || []).forEach(function (g) { rows.push({ input: "Genre: " + g, column: genreColumn(g), used: !!FEATURE_SET[genreColumn(g)] }); });
     (game.tags || []).forEach(function (t) { rows.push({ input: "Tag: " + t, column: tagColumn(t), used: !!FEATURE_SET[tagColumn(t)] }); });
     (game.categories || []).forEach(function (c) { rows.push({ input: "Feature: " + c, column: categoryColumn(c), used: !!FEATURE_SET[categoryColumn(c)] }); });
-    rows.push({ input: "Age rating: " + (game.required_age || 0), column: "required_age", used: false,
-                note: "the column exists, but _build_ranker_features never copies it, so the model always sees 0" });
+    rows.push({ input: "Age rating: " + (game.required_age || 0), column: "required_age, is_mature", used: true });
     return rows;
   }
 
@@ -317,6 +332,7 @@
     scoreToPercentile: scoreToPercentile,
     getPercentile: getPercentile,
     getImprovements: getImprovements,
+    companionChanges: companionChanges,
     tierFor: tierFor,
     analyzeGame: analyzeGame,
     inputCoverage: inputCoverage,

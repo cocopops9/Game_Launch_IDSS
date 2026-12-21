@@ -52,7 +52,7 @@ It is a Streamlit application built on an XGBoost model trained to predict the *
 
 ## How it works, in six animated steps
 
-Every figure below is an animated SVG generated from the real trained model (snapshot of 2026-10-22), not an illustration.
+Every figure below is an animated SVG generated from the real trained model (snapshot of 2026-12-21), not an illustration.
 
 <p align="center"><img src="docs/assets/svg/pipeline.svg" width="100%" alt="Animated two-lane pipeline: training lane and inference lane"></p>
 
@@ -157,8 +157,8 @@ documentation with the same model recipe; the app does not show them.
 | **Ranker** | percentile and recommendations | random 80/20 (21,660 / 5,415) | Spearman ρ | **0.725** |
 | Ranker * | | random 80/20, 1,000 bootstrap resamples | 95% interval of ρ | 0.712 to 0.738 |
 | Ranker recipe * | | temporal: before 2018 / from 2018 | Spearman ρ | **0.432** |
-| Owners regression | Market Data tab | temporal (16,702 / 10,373) | R² on log owners | 0.362 |
-| Owners regression | Market Data tab | temporal | Spearman ρ | 0.429 |
+| Owners regression | Market Data tab | temporal (16,702 / 10,373) | R² on log owners | 0.416 |
+| Owners regression | Market Data tab | temporal | Spearman ρ | 0.440 |
 | Review-ratio regression | Market Data tab | temporal | R² / MAE | 0.110 / 0.197 |
 
 The random-split figure measures how well the model orders games from the same period. For a game that has not launched,
@@ -184,8 +184,9 @@ Streamlit opens `http://localhost:8501`. The first time the *Analyze New Game* t
 models: about **1.5 minutes** (83 s measured). Later clicks take milliseconds. Models live in memory only: restarting the server
 retrains them, and every training run writes a `training_report_YYYYMMDD_HHMMSS.md` file into the working directory.
 
-> **pandas version.** Use pandas 2.x (`requirements.txt` pins `pandas<3`). With pandas 3, the loader no longer recognizes the
-> owners column as text, every game gets the same owner count, and the ranker cannot be evaluated.
+> **pandas version.** pandas 2.x and 3.x both work (tested with 2.3.3 and 3.1.2). The documentation snapshot uses 2.3.3;
+> under pandas 3 the loader fills missing text values slightly differently, which yields a nearly identical ranker
+> (Spearman 0.7258 instead of 0.7253) that places the default game at the 47.7th percentile instead of 46.7.
 
 ## Using the app
 
@@ -200,7 +201,7 @@ retrains them, and every training run writes a `training_report_YYYYMMDD_HHMMSS.
 A practical workflow: start from your current plan, analyze it, apply the top suggestion that is realistic for your game,
 analyze again and save each version; then compare the versions in *My Configurations*. Before relying on a suggestion,
 read [what a what-if gain means](docs/08_what_if_engine.md#84-what-a-gain-means-and-what-it-does-not).
-Some form inputs do not influence the model (the age rating, the genres *Puzzle* and *Horror*, five tags and two Steam features);
+Some form inputs do not influence the model (the genres *Puzzle* and *Horror*, five tags and two Steam features);
 the lab marks them and [chapter 4](docs/04_feature_engineering.md#42-from-the-streamlit-form-to-the-91-columns) lists them.
 
 ## Using the ranker from Python
@@ -301,7 +302,7 @@ the mathematics, the exact code location and a link to the matching lab step.
 * **Snapshot data** ending in May 2019.
 
 [Chapter 11](docs/11_limitations.md) lists these in detail, together with verified implementation notes (inputs that do not reach
-the model, hidden defaults, display quirks, and two issues in the secondary feature pipeline).
+the model, hidden defaults) and the list of code issues fixed after the first version of this documentation.
 
 ## License and data
 

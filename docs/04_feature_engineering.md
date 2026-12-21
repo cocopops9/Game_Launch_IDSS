@@ -58,14 +58,14 @@ At prediction time there is no `steam.csv` row, only the form of `new_game.py`.
 | Genres | `genre_<name>` | *Puzzle* and *Horror* produce `genre_puzzle` and `genre_horror`, which are not model columns |
 | Tags | `tag_<name>` | *Atmospheric*, *Retro*, *Fantasy*, *Sci-fi*, *Tower Defense* produce columns the model does not have |
 | Steam features | `cat_<name>` | *Shared/Split Screen* and *Steam Leaderboards* produce columns the model does not have |
-| Age rating | none | `required_age` is collected by the form but never copied into the dictionary |
+| Age rating | `required_age`, `is_mature` | 0, 13, 16 or 18; `is_mature` when 18 |
 | (no field) | `game_age_days = 100`, `release_year = 2024`, `dev_game_count = 1` | hard-coded defaults |
 
 Consequences that are easy to miss:
 
-* **Inputs with no effect:** the age rating, 2 of 14 genres, 5 of 20 tags and 2 of 10 Steam features never change the result.
+* **Inputs with no effect:** 2 of 14 genres, 5 of 20 tags and 2 of 10 Steam features never change the result.
   The lab draws them with a dashed red border.
-* **Columns the form can never set:** 39 of the 91 columns are always 0 and 5 more always hold the fixed defaults above. The 39 include the
+* **Columns the form can never set:** 37 of the 91 columns are always 0 and 5 more always hold the fixed defaults above. The 37 include the
   most important feature of the model, `tag_free_to_play` (choosing the *Free to Play* genre sets `genre_free_to_play`, not the tag),
   as well as `tag_casual`, `tag_indie`, `cat_in_app_purchases`, all `dev_top_*` flags and both publisher columns.
 * **Out-of-range defaults:** `release_year = 2024` is later than any training game (max 2019) and `pub_game_count = 0` never occurs
@@ -91,8 +91,11 @@ Consequences that are easy to miss:
 | Market saturation | 3 | games released in the same month and quarter, and its log |
 | **Total** | **134** (after duplicate removal) | |
 
-The developer-history features were designed to use only games released *before* each game (no leakage), but two implementation
-issues make them uninformative in practice; see [chapter 11](11_limitations.md). These features do not affect the ranker.
+The developer-history features use only games released *before* each game, so they carry no information from the future:
+for every game, `dev_prior_avg_owners` is the mean owners of the same developer's earlier releases (the dataset median for a
+first release), `dev_experience` counts those releases and `dev_consistency` is $1 / (1 + \text{CV})$ of their owners.
+These features do not affect the ranker. Two bugs that made them constant and misaligned were fixed (chapter 11); with the fix,
+the owners model's test R² rose from 0.362 to 0.416.
 
 `generate_features_csv.py` is a standalone script that writes a comparable engineered table to `data/engineered_features.csv`
 (27,075 rows) for inspection outside the app.

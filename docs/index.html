@@ -243,13 +243,13 @@
       <h3>Where the confidence labels come from</h3>
       <p>
         At training time, <code>_validate_improvements</code> checks seven features on the test split. For each, it compares games <em>with</em> and
-        <em>without</em> the feature and evaluates two booleans: <em>is the model's mean predicted rank higher with the feature?</em> and
+        <em>without</em> the feature (for <code>platform_count</code>: all three platforms against Windows only) and evaluates two booleans: <em>is the model's mean predicted rank higher with the feature?</em> and
         <em>is the actual median owners strictly higher with the feature?</em> Equal booleans give <strong>High</strong>, different booleans give <strong>Low</strong>.
         Features with fewer than 50 test games in either group are not validated, and every non-validated candidate is labelled <strong>Medium</strong>.
       </p>
       <div class="card" style="overflow-x:auto"><table class="plain" id="validation-table"></table></div>
       <div class="callout warn">
-        Why three features come out <strong>Low</strong> with a lift of 0%: about 67% of test games sit in the lowest owners range, so the median owners of
+        Why four features come out <strong>Low</strong> with a lift of 0%: about 67% of test games sit in the lowest owners range, so the median owners of
         both groups is 10,000 (the midpoint of 0 to 20k) and the lift is exactly zero. "Low" here means "the median cannot see a difference",
         not "the feature hurts".
       </div>

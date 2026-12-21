@@ -123,8 +123,8 @@ class SteamDataLoader:
         if 'steamspy_owners' in df.columns:
             df['owners'] = self.parse_owners_range(df['steamspy_owners'])
         elif 'owners' in df.columns:
-            # Check if owners contains range strings (e.g., "10000-20000")
-            if df['owners'].dtype == 'object':
+            # Text ranges such as "10000-20000" (object dtype in pandas 2, str dtype in pandas 3)
+            if not pd.api.types.is_numeric_dtype(df['owners']):
                 # Owners is a string column with ranges
                 df['owners'] = self.parse_owners_range(df['owners'])
             else:

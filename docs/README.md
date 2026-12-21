@@ -54,7 +54,7 @@ and writes two files:
 
 `assets/js/idss-core.js` is a function-by-function port of `_build_ranker_features`, `_predict_rank`, `get_percentile`,
 `get_improvements` and `analyze_game`. On load, the lab re-evaluates the 25 stored test rows and prints the largest difference from
-Python's `model.predict`; for the committed snapshot it is 2.5e-7 (float32 rounding). Three full configurations were also checked
+Python's `model.predict`; for the committed snapshot it is 2.5e-7 (float32 rounding). Five full configurations were also checked
 against the Python engine and produced identical percentiles, gains and confidence labels.
 
 After retraining or changing the model code, regenerate the snapshot from the repository root:
@@ -63,4 +63,4 @@ After retraining or changing the model code, regenerate the snapshot from the re
 python docs/tools/export_lab_data.py
 ```
 
-The animated SVG figures embed numbers from the snapshot of **2026-10-22** (XGBoost 3.4.1, pandas 2.3.3).
+The animated SVG figures embed numbers from the snapshot of **2026-12-21** (XGBoost 3.4.1, pandas 2.3.3).

@@ -290,14 +290,15 @@ def display_analysis_results(analysis: dict, features: dict):
                 with col2:
                     st.metric("New Position", f"{imp.new_percentile:.0f}th")
                 with col3:
-                    st.metric("Similar Games", f"{imp.similar_games_count:,}")
+                    st.metric("Historical Lift", imp.historical_lift,
+                              help="Median owners of test games with the feature vs without it")
                 
                 confidence_text = {
                     'high': '✅ High confidence - strong historical evidence',
                     'medium': '⚠️ Medium confidence - based on general patterns',
                     'low': '❓ Low confidence - limited data available'
                 }
-                st.caption(confidence_text.get(imp.confidence, ''))
+                st.caption(confidence_text.get(imp.confidence.lower(), ''))
     else:
         st.info("Your configuration already incorporates many best practices! Minor optimizations may still be possible.")
     

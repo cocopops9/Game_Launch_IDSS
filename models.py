@@ -553,7 +553,7 @@ def train_improved_models(df, feature_cols):
     # Log train/test split details
     training_log['preprocessing']['train_size'] = len(X_train)
     training_log['preprocessing']['test_size'] = len(X_test)
-    training_log['preprocessing']['split_ratio'] = '80/20'
+    training_log['preprocessing']['split_ratio'] = f"{len(X_train) / len(X):.0%} / {len(X_test) / len(X):.0%}"
     training_log['preprocessing']['random_seed'] = 42
     training_log['preprocessing']['stratification'] = 'None (temporal split)'
 
@@ -639,12 +639,12 @@ def train_improved_models(df, feature_cols):
     spearman_corr, _ = spearmanr(y_test_actual, owners_pred)
     print(f"  Spearman Correlation: {spearman_corr:.4f}")
 
-    # Percentile assignment accuracy (using 25th percentile - "75% of predictions within")
+    # Percentile assignment error: median absolute difference between predicted and actual percentiles
     actual_percentiles = pd.Series(y_test_actual.values).rank(pct=True) * 100
     predicted_percentiles = pd.Series(owners_pred).rank(pct=True) * 100
     errors = np.abs(actual_percentiles - predicted_percentiles)
-    mae_percentile = np.percentile(errors, 25)  # 75% of predictions are better than this
-    print(f"  Typical Error in Percentiles: {mae_percentile:.2f} points (75% better than this)")
+    mae_percentile = np.median(errors)  # half of the games are within this distance
+    print(f"  Median Error in Percentiles: {mae_percentile:.2f} points (half of the games within)")
 
     # Top tier accuracy (top 20%, 10%, 5%)
     for pct in [80, 90, 95]:
@@ -686,15 +686,15 @@ def train_improved_models(df, feature_cols):
     test_r2_reviews = r2_score(y_test_reviews, review_pred)
     test_mae_reviews = mean_absolute_error(y_test_reviews, review_pred)
 
-    # Calculate percentile error for review predictions (using 25th percentile)
+    # Calculate percentile error for review predictions (median absolute difference)
     actual_percentiles_review = pd.Series(y_test_reviews.values).rank(pct=True) * 100
     predicted_percentiles_review = pd.Series(review_pred).rank(pct=True) * 100
     errors_review = np.abs(actual_percentiles_review - predicted_percentiles_review)
-    mae_percentile_review = np.percentile(errors_review, 25)  # 75% of predictions are better
+    mae_percentile_review = np.median(errors_review)  # half of the games are within this distance
 
     print(f"  Test R²: {test_r2_reviews:.3f}")
     print(f"  Test MAE: {test_mae_reviews:.3f}")
-    print(f"  Typical Error in Percentiles: {mae_percentile_review:.2f} points (75% better)")
+    print(f"  Median Error in Percentiles: {mae_percentile_review:.2f} points (half of the games within)")
 
     # ============================================================================
     # FEATURE IMPORTANCE ANALYSIS
@@ -813,9 +813,10 @@ def generate_training_report(df, feature_cols, results, training_time):
     report_lines.append("")
     report_lines.append(f"- **Total Games:** {len(df):,}")
     report_lines.append(f"- **Total Features:** {len(feature_cols)}")
-    report_lines.append(f"- **Training Set Size:** {len(results['X_train']):,} games (80%)")
-    report_lines.append(f"- **Test Set Size:** {len(results['X_test']):,} games (20%)")
-    report_lines.append(f"- **Train/Test Split:** 80/20 with random_state=42")
+    n_total = len(results['X_train']) + len(results['X_test'])
+    report_lines.append(f"- **Training Set Size:** {len(results['X_train']):,} games ({len(results['X_train']) / n_total:.0%}, released before 2018)")
+    report_lines.append(f"- **Test Set Size:** {len(results['X_test']):,} games ({len(results['X_test']) / n_total:.0%}, released from 2018)")
+    report_lines.append(f"- **Train/Test Split:** temporal, cutoff 2018-01-01")
     report_lines.append("")
 
     report_lines.append("### 1.2 Target Variable Statistics")
@@ -1018,10 +1019,10 @@ def generate_training_report(df, feature_cols, results, training_time):
     if 'mae_percentile' in metrics:
         mae_pct = metrics['mae_percentile']
         pct_interp = "Excellent" if mae_pct < 5 else "Good" if mae_pct < 10 else "Moderate" if mae_pct < 15 else "Poor"
-        report_lines.append(f"| **MAE in Percentiles** | {mae_pct:.2f} points | {pct_interp} - avg error in percentile assignment |")
+        report_lines.append(f"| **Median Percentile Error** | {mae_pct:.2f} points | {pct_interp} - half of the games are within this distance |")
 
     report_lines.append("")
-    report_lines.append("**Key Insight:** Even if absolute predictions have moderate R² (~0.36), high ranking")
+    report_lines.append("**Key Insight:** Even if absolute predictions have moderate R² (about 0.4), high ranking")
     report_lines.append("correlation (Spearman > 0.60) means percentile-based positioning is still reliable.")
     report_lines.append("")
 
@@ -1448,8 +1449,7 @@ def generate_training_report(df, feature_cols, results, training_time):
     report_lines.append("")
     report_lines.append("```python")
     report_lines.append("# Train/Test Split")
-    report_lines.append("test_size = 0.2")
-    report_lines.append("random_state = 42")
+    report_lines.append("temporal_cutoff = '2018-01-01'  # train before, test from")
     report_lines.append("")
     report_lines.append("# Cross-Validation")
     report_lines.append("cv_folds = 3")

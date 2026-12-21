@@ -29,7 +29,7 @@ for three measurable reasons:
 |---|---|
 | Owners are only known as **13 ranges** (for example 20,000 to 50,000) | Exact counts are unknowable; the target is *interval-censored* |
 | **68.7%** of games are in the lowest range (0 to 20k), the largest has 150M | The distribution is extremely heavy-tailed (skewness about 70) |
-| A regression on log-owners reaches **R² = 0.36** | Absolute predictions explain about a third of the variance |
+| A regression on log-owners reaches **R² = 0.42** (temporal split) | Absolute predictions explain well under half of the variance |
 
 A ranking model, in contrast, reaches a **Spearman correlation of 0.725** on held-out games (random split, 95% bootstrap interval 0.712 to 0.738).
 Ordering games is an easier and more stable task than predicting their sales, and a percentile is exactly a statement about order.

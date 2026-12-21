@@ -375,8 +375,13 @@ class IntelligentRanker:
 
         for feature, name in improvements_to_check:
             if feature in self.feature_cols:
-                mask_without = X_test[feature] == 0
-                mask_with = X_test[feature] == 1
+                if feature == 'platform_count':
+                    # Matches the suggestion "Add Mac & Linux support": all three platforms vs one
+                    mask_without = X_test[feature] == 1
+                    mask_with = X_test[feature] == 3
+                else:
+                    mask_without = X_test[feature] == 0
+                    mask_with = X_test[feature] == 1
 
                 if mask_without.sum() >= 50 and mask_with.sum() >= 50:
                     ranks_without = model_pred[mask_without.values]
@@ -487,6 +492,8 @@ class IntelligentRanker:
             # Calculate improvement
             modified = features.copy()
             modified[feature] = target_value
+            # Keep derived columns consistent with the changed one
+            modified.update(self._companion_changes(feature, target_value, features))
             
             new_percentile = self.get_percentile(modified)
             gain = new_percentile - base_percentile
@@ -513,6 +520,19 @@ class IntelligentRanker:
         
         return results[:top_n]
     
+    @staticmethod
+    def _companion_changes(feature, target_value, features):
+        """Columns that must change together with a what-if feature, so the
+        modified game is a combination that can occur in the data."""
+        if feature == 'platform_count':
+            return {'windows': 1, 'mac': 1, 'linux': 1}
+        if feature == 'has_achievements':
+            achievements = max(1, features.get('achievements', 0))
+            return {'achievements': achievements, 'achievements_log': np.log1p(achievements)}
+        if feature == 'achievements':
+            return {'has_achievements': 1, 'achievements_log': np.log1p(target_value)}
+        return {}
+
     def get_stats(self):
         """Get model statistics."""
         return {

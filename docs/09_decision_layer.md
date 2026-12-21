@@ -70,12 +70,10 @@ differ from the tier thresholds (80, 60, 40): a game at the 75th percentile is "
 | Present / Missing checklist | `success_factors` |
 | Footer note | `confidence_statement` |
 
-Two display details, verified in the code:
-
-* Each improvement expander shows a *Similar Games* metric; it is always 0, because `similar_games_count` is set to 0 in
-  `_convert_improvements`.
-* The confidence caption under each expander looks up `'high'`, `'medium'`, `'low'` in lower case, while the engine returns
-  `'High'`, `'Medium'`, `'Low'`; the caption is therefore empty. The confidence remains visible in the insights and in the lab.
+Each of the first three improvements opens an expander with *Current Position*, *New Position* and *Historical Lift*
+(the median-owners lift from the validation of chapter 8, or N/A), followed by a caption that explains the confidence label.
+Earlier versions showed a *Similar Games* metric that was always 0 and a caption that never appeared because of a
+letter-case mismatch; both were fixed (chapter 11).
 
 ---
 [Previous: The what-if engine](08_what_if_engine.md) · [Index](README.md) · **9 The decision layer** · [Next: Secondary models and validation](10_secondary_models_and_validation.md)

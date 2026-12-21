@@ -56,7 +56,7 @@ Two statistical properties drive every later design decision:
 * **Interval censoring.** The true owner count is only known to lie inside a range. The midpoint is a convention, not a measurement,
   and two games in the same range are indistinguishable. With 13 possible values the target has massive **ties**.
 * **Heavy tail.** Mean 134,090, median 10,000, skewness about 70. A squared-error regression on raw owners would be dominated
-  by a handful of blockbusters; even on log scale, R² stays near 0.36.
+  by a handful of blockbusters; even on log scale, R² stays near 0.42.
 
 The rank target of chapter 6 is designed around both properties.
 
@@ -79,7 +79,7 @@ different ways, and the difference matters (chapter 11):
 | 1 missing developer, 14 missing publishers | `steam.csv` | the loader fills them with `0`, which then counts as one more "studio" |
 | Game age is measured from a fixed date, `2017-05-01` | `_engineer_features` | the 15,048 games (55.6%) released later get `game_age_days = 0` after clipping |
 | `release_year` missing values default to 2015 | `_engineer_features` | no missing dates in `steam.csv` |
-| `SteamDataLoader` checks `df['owners'].dtype == 'object'` | `data_loader.py` | with **pandas 3.x** strings have a new dtype, the check fails and every game gets 1,000 owners. Use pandas 2.x (see `requirements.txt`) |
+| Owners ranges are detected as any non-numeric column | `data_loader.py` | works with pandas 2 (`object` dtype) and pandas 3 (`str` dtype); an earlier `dtype == 'object'` test gave every game 1,000 owners under pandas 3 |
 
 ---
 [Previous: Architecture and stack](02_architecture_and_stack.md) · [Index](README.md) · **3 The dataset** · [Next: Feature engineering](04_feature_engineering.md)

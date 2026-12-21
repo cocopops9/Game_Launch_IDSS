@@ -710,7 +710,7 @@
         applyBtn.title = action === null ? "The Streamlit form has no 'Multi-player' checkbox" : "Not applicable";
       } else {
         applyBtn.addEventListener("click", function () {
-          var predicted = I.getPercentile(Object.assign({}, a.features, (function () { var o = {}; o[ev.feature] = I.IMPROVEMENT_OPTIONS.filter(function (opt) { return opt[0] === ev.feature; })[0][1]; return o; })()));
+          var predicted = ev.newPercentile;
           action(state.game);
           state.applyNote = { description: ev.description, predicted: predicted, before: a.percentile };
           update();
@@ -734,8 +734,8 @@
       note.style.display = "block";
       note.innerHTML = "Applied <b>" + n.description + "</b>. The what-if engine predicted <b>" + ordinal(n.predicted) +
         "</b>; re-analysing the modified form gives <b>" + ordinal(a.percentile) + "</b>" +
-        (diff > 0.05 ? ". The two differ because the what-if changes a single column, while the form also updates the related columns " +
-          "(for example <code>mac</code> and <code>linux</code> together with <code>platform_count</code>)." : ", identical as expected.");
+        (diff > 0.05 ? ". The two differ because the form also changes columns that the what-if leaves untouched " +
+          "(for example, a positive achievement count also ticks the <i>Steam Achievements</i> checkbox)." : ", identical as expected.");
     } else {
       note.style.display = "none";
     }
@@ -748,14 +748,12 @@
       var v = M.validated_improvements[f];
       if (v) {
         table.appendChild(el("tr", {}, [
-          el("td", { class: "mono", text: f }), el("td", { class: "num", text: fmtInt(v.n_with) }), el("td", { class: "num", text: fmtInt(v.n_without) }),
+          el("td", { class: "mono", text: f === "platform_count" ? "platform_count (3 vs 1)" : f }), el("td", { class: "num", text: fmtInt(v.n_with) }), el("td", { class: "num", text: fmtInt(v.n_without) }),
           el("td", { class: "num", text: (v.actual_lift > 0 ? "+" : "") + v.actual_lift.toFixed(0) + "%" }),
           el("td", {}, [el("span", { class: "badge " + v.confidence, text: v.confidence })])
         ]));
       } else {
-        var reason = f === "platform_count"
-          ? "not validated: the check compares platform_count == 1 against == 0, and no test game has 0 platforms"
-          : "not validated: only 31 test games carry the tag (minimum is 50)";
+        var reason = "not validated: only 31 test games carry the tag (minimum is 50)";
         table.appendChild(el("tr", {}, [el("td", { class: "mono", text: f }), el("td", { colspan: 4, class: "source", text: reason + "; shown as Medium" })]));
       }
     });
@@ -827,7 +825,7 @@
     var cards = [
       [M.spearman.toFixed(3), "Ranker Spearman, random split (" + fmtInt(M.n_test) + " test games, 95% CI 0.712 to 0.738)"],
       ["0.432", "Same ranker recipe on a temporal split (train before 2018, test from 2018)"],
-      ["0.362", "Owners model R² on log owners (temporal split; Spearman 0.429)"],
+      ["0.416", "Owners model R² on log owners (temporal split; Spearman 0.440)"],
       ["0.110", "Review-ratio model R² (MAE 0.197)"]
     ];
     var host = $("metric-cards");

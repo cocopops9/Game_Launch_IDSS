@@ -134,7 +134,7 @@ class IntelligenceEngine:
             'ranking_quality': {
                 'spearman': self.random_spearman,
                 'reliable': self.ranking_reliable,
-                'note': 'Based on cross-validation ranking performance'
+                'note': 'Based on a held-out test split (random 80/20)'
             }
         }
     
@@ -161,6 +161,10 @@ class IntelligenceEngine:
         rf['achievements'] = achievements
         rf['has_achievements'] = 1 if achievements > 0 else 0
         rf['achievements_log'] = np.log1p(achievements)
+
+        # Age rating
+        rf['required_age'] = features.get('required_age', 0)
+        rf['is_mature'] = 1 if rf['required_age'] >= 18 else 0
         
         # Time
         rf['game_age_days'] = features.get('game_age_days', 100)

@@ -53,33 +53,38 @@ evaluates the 150 trees at most 15 times (the base percentile is computed once b
 | Add Steam Trading Cards | +13.70 | 60.4 | shown #2, High |
 | Emphasize story elements | +9.64 | 56.3 | shown #3, Medium |
 | Add Steam Workshop support | +8.94 | 55.6 | shown #4, Medium |
-| Add Mac & Linux support | +6.87 | 53.6 | shown #5, Medium |
+| Add Mac & Linux support | +8.85 | 55.5 | shown #5, Low |
 | Add full controller support | +3.90 | 50.6 | shown #6, Medium |
 | Add co-op mode | +3.14 | 49.8 | kept, beyond top 6 |
-| Target co-op audience | +1.55 | 48.2 | kept, beyond top 6 |
+| Add achievements system | +2.53 | 49.2 | kept, beyond top 6 |
+| Target co-op audience | +1.55 | 48.3 | kept, beyond top 6 |
 | Add Steam Cloud saves | +1.05 | 47.8 | kept, beyond top 6 |
 | Add multiplayer mode | +0.13 | | discarded (gain <= 0.5) |
-| Add achievements system | 0.00 | | discarded |
 | Add 30+ achievements | | | skipped: needs `has_achievements` |
 | Add online co-op | | | skipped: needs `cat_co_op` |
 
 ## 8.4 What a gain means, and what it does not
 
-* **Ceteris paribus.** Exactly one column changes. Real changes often move several columns at once.
-  *Add Mac & Linux support* sets `platform_count = 3` but leaves `mac = 0` and `linux = 0`, a combination that never occurs in
-  the data. Applying the same change through the form also sets `mac` and `linux`; for the default game the engine predicts
-  53.6 while the re-analysed form gives **55.5**. The lab's *apply* button shows this comparison for every candidate.
+* **Ceteris paribus, with consistent companions.** One decision changes, everything else is held fixed. Columns that are
+  mechanically derived from the changed one move with it (`IntelligentRanker._companion_changes`): *Add Mac & Linux support*
+  sets `mac`, `linux` and `platform_count` together, *Add achievements system* sets a count of at least 1 and its logarithm,
+  *Add 30+ achievements* updates `achievements_log`. Without this, the engine would score combinations that never occur in the
+  data (an earlier version set only `platform_count = 3` and predicted 53.6 instead of 55.5, and scored *Add achievements system*
+  at 0.0 instead of +2.5). The lab's *apply* button re-analyses the modified form, so you can check the agreement for every
+  candidate; small differences remain when the form changes further columns (a positive achievement count also ticks
+  *Steam Achievements*).
 * **Model response, not causal effect.** A gain says how the model's score reacts, which reflects how games *with* the feature
   ranked historically. Features can be markers of success rather than causes (Trading Cards, chapter 5), and tags such as
   *Multiplayer* describe what a game *is*; adding a tag does not add the gameplay behind it.
 * **Local.** Gains depend on the starting configuration and on the steepness of the reference curve at that point (chapter 7).
   *Add Steam Trading Cards* is worth +13.7 points for the default configuration, +21.3 for the lab's *Free-to-play MMO*
-  preset and +7.3 for its *Premium single-player RPG* preset.
+  preset and +4.7 for its *Premium single-player RPG* preset.
 
 ## 8.5 Where the confidence labels come from
 
 `IntelligentRanker._validate_improvements` runs once, after training, on the test split. For seven features it compares
-games with the feature (`== 1`) and without it (`== 0`), provided each group has at least 50 games:
+games with the feature (`== 1`) and without it (`== 0`); for `platform_count` it compares all three platforms (`== 3`) with
+Windows only (`== 1`), matching the *Add Mac & Linux support* suggestion. Each group needs at least 50 games:
 
 ```python
 model_says_positive = mean(predicted rank | with) > mean(predicted rank | without)
@@ -90,7 +95,7 @@ actual_lift = (median_with / median_without - 1) * 100
 
 | Feature | With | Without | Median owners lift | Label |
 |---|---:|---:|---:|---|
-| `platform_count` | | | | not validated: compares `== 1` with `== 0`, and no test game has 0 platforms |
+| `platform_count` (3 vs 1) | 936 | 3,681 | 0% | Low |
 | `has_achievements` | 3,073 | 2,342 | 0% | Low |
 | `cat_steam_trading_cards` | 1,601 | 3,814 | +250% | High |
 | `cat_steam_cloud` | 1,441 | 3,974 | 0% | Low |
@@ -100,7 +105,7 @@ actual_lift = (median_with / median_without - 1) * 100
 
 Candidates without a validation entry are labelled **Medium** by default.
 
-**Why three features are "Low" with a lift of exactly 0%.** About 67% of test games sit in the lowest owners range, so the
+**Why four features are "Low" with a lift of exactly 0%.** About 67% of test games sit in the lowest owners range, so the
 *median* owners of both groups is 10,000 and the lift is zero; the model, meanwhile, scores games with the feature higher, so
 the two booleans disagree. "Low" here means "the median is too coarse to see a difference", not "the feature hurts".
 A comparison of mean ranks or of the share of games above 20k owners would be able to detect a difference.

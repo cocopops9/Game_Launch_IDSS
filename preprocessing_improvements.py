@@ -106,6 +106,7 @@ class ImprovedPreprocessor:
             DataFrame with developer history features
         """
         df = df.copy()
+        original_index = df.index
         df['release_date'] = pd.to_datetime(df['release_date'], errors='coerce')
 
         # Convert owners to numeric for averaging
@@ -151,9 +152,9 @@ class ImprovedPreprocessor:
             df['dev_experience'] = df['developer'].map(dev_stats['count'])
 
         # Fill NaN (new developers) with population median
-        df['dev_prior_avg_owners'].fillna(df['owners_numeric'].median(), inplace=True)
-        df['dev_prior_median_owners'].fillna(df['owners_numeric'].median(), inplace=True)
-        df['dev_consistency'].fillna(0.5, inplace=True)
+        df['dev_prior_avg_owners'] = df['dev_prior_avg_owners'].fillna(df['owners_numeric'].median())
+        df['dev_prior_median_owners'] = df['dev_prior_median_owners'].fillna(df['owners_numeric'].median())
+        df['dev_consistency'] = df['dev_consistency'].fillna(0.5)
 
         # Log transform (high skew)
         df['dev_prior_avg_owners_log'] = np.log1p(df['dev_prior_avg_owners'])
@@ -161,14 +162,20 @@ class ImprovedPreprocessor:
         # Drop temporary column
         df.drop('owners_numeric', axis=1, inplace=True)
 
+        # Restore the caller's row order: df was sorted by release date above,
+        # and callers assign these columns back by position
+        df = df.loc[original_index]
+
         return df[['dev_prior_avg_owners', 'dev_prior_avg_owners_log',
                    'dev_prior_median_owners', 'dev_experience', 'dev_consistency']]
 
     def _range_to_midpoint(self, range_str):
-        """Helper: Convert owner range to midpoint"""
+        """Helper: Convert owner range to midpoint (values already parsed to numbers are kept)"""
         try:
             if pd.isna(range_str):
                 return 10000
+            if isinstance(range_str, (int, float, np.integer, np.floating)):
+                return float(range_str)
             parts = str(range_str).split('-')
             if len(parts) == 2:
                 return (int(parts[0]) + int(parts[1])) / 2

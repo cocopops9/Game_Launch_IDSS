@@ -29,13 +29,13 @@ Target: `log1p(owners)`; predictions are transformed back with `expm1`.
 
 | Metric (snapshot run) | Value | Note |
 |---|---:|---|
-| 3-fold CV R² on the training years | 0.297 ± 0.127 (std) | large spread between periods |
-| Test R² (log scale) | **0.362** | about a third of the variance of log owners |
-| Test MAE | 23,473 owners | dominated by the many small games |
-| Test RMSE | 269,154 owners | dominated by a few large games |
-| Test Spearman | **0.429** | order of 2018 to 2019 games predicted from earlier ones |
-| "Typical error in percentiles" | 8.83 points | the **25th percentile** of absolute percentile errors (see below) |
-| Top 10% / top 5% "classification accuracy" | 91.2% / 95.1% | share of games on the same side of the 90th / 95th percentile threshold |
+| 3-fold CV R² on the training years | 0.357 ± 0.099 (std) | large spread between periods |
+| Test R² (log scale) | **0.416** | about two fifths of the variance of log owners |
+| Test MAE | 22,776 owners | dominated by the many small games |
+| Test RMSE | 271,867 owners | dominated by a few large games |
+| Test Spearman | **0.440** | order of 2018 to 2019 games predicted from earlier ones |
+| Median percentile error | 20.7 points | half of the test games are placed within this distance of their actual percentile |
+| Top 10% / top 5% "classification accuracy" | 91.4% / 95.5% | share of games on the same side of the 90th / 95th percentile threshold |
 | Top 20% "classification accuracy" | 20.0% | artifact: the 80th percentile of actual owners equals the lowest range, so every game counts as "actual top" |
 
 ## 10.3 Review-ratio regression
@@ -67,14 +67,20 @@ execution, which no field of `steam.csv` describes before launch. The app says s
 The last row compares, for each test game, the percentile of its predicted score with the percentile of its actual owners.
 Half of the test games are placed within 13.5 points of their actual position, and a quarter are more than 24 points away.
 
+The owners-model figures above were measured after fixing the developer-history features (chapter 11). Before the fix,
+the same model reached R² 0.362 and Spearman 0.429: the corrected features add real information about each studio's
+earlier releases.
+
 ## 10.5 Reading the metrics shown in the app correctly
 
-| Display | What the code computes | Correct reading |
+| Display in *Market Data* | What the code computes | Reading |
 |---|---|---|
-| "Ranking Accuracy 72.5%" | `spearman * 100` | Spearman's ρ = 0.725. It is a correlation, not a percentage of correctly ordered games |
-| "Typical Precision ±X pts, 75% of predictions are within this distance or better" | `np.percentile(errors, 25)` | only **25%** of games are within that distance; 75% are farther. The median error is the better summary |
-| "Spearman Correlation" in the training report | owners model, temporal split | different model and split from the ranker's 0.725 |
-| Training report: "Train/Test Split: 80/20 with random_state=42" | fixed text | the owners model actually uses the temporal split (61.7% / 38.3%) |
+| "Spearman ρ (ranking)" 0.725 | the ranker's `spearmanr` on its random test split | a rank correlation, not a percentage of correctly ordered games |
+| "Median Percentile Error ±20.7 pts" | median of absolute percentile errors, owners model, temporal split | half of the 2018 to 2019 games are within that distance |
+| "Spearman Correlation" in the training report | owners model, temporal split | a different model and split from the ranker's 0.725 |
+
+Earlier versions labelled the Spearman value "Ranking Accuracy 72.5%" and displayed the *25th percentile* of percentile errors
+as a distance "75% of predictions are within"; only 25% were. Both labels were corrected (chapter 11).
 
 ## 10.6 The training report
 

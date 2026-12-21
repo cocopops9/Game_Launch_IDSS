@@ -87,8 +87,8 @@ Three conclusions follow:
    passed under temporal validation. The interface does not show the temporal figure. See [chapter 11](11_limitations.md).
 
 The app also labels the ranker's score with `random_spearman` and `temporal_spearman`; both attributes hold the same random-split
-value (`self.temporal_spearman = self.spearman_score`), and the "cross-validation" mentioned in `analyze_game`'s note is a single
-holdout split.
+value (`self.temporal_spearman = self.spearman_score`); the note returned by `analyze_game` now correctly describes it as a
+held-out test split.
 
 ---
 [Previous: Gradient boosting](05_gradient_boosting.md) · [Index](README.md) · **6 Rank target and Spearman** · [Next: Score to percentile](07_percentile_mapping.md)
